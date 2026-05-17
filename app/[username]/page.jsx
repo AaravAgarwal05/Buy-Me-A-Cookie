@@ -1,19 +1,23 @@
 import React from "react";
 import PaymentPage from "@/components/paymentPage/paymentPage";
 import { notFound } from "next/navigation";
-import axios from "axios";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 const Homepage = async ({ params }) => {
   const { username } = await params;
 
   try {
-    const res = await axios.post(
-      `${process.env.NEXT_PUBLIC_URL}/api/users/fetchUser`,
-      { username }
-    );
-    if (res.data.status !== 200) {
+    const supabase = createSupabaseAdminClient();
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("username", username)
+      .single();
+
+    if (!profile) {
       notFound();
     }
+
     return <PaymentPage username={username} />;
   } catch (error) {
     console.error("Error fetching user:", error);

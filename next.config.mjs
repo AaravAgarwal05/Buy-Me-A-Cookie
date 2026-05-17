@@ -4,7 +4,7 @@ const nextConfig = {
         remotePatterns: [
             {
                 protocol: "https",
-                hostname: "buy-me-a-cookie.s3.ap-south-1.amazonaws.com",
+                hostname: "**.supabase.co",
                 pathname: "/**",
             },
         ],

@@ -1,27 +1,41 @@
 import { NextResponse } from "next/server";
-import { fetchPayments } from "@/server/serverActions";
+import { eq, desc } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { payments } from "@/lib/db/schema";
 
 export async function POST(request) {
   try {
-    const reqBody = await request.json();
-    const { username } = reqBody;
-    const response = await fetchPayments(username);
+    const { username } = await request.json();
+
+    const paymentRows = await db
+      .select()
+      .from(payments)
+      .where(eq(payments.userId, username))
+      .orderBy(desc(payments.createdAt));
+
+    const mappedPayments = paymentRows.map((p) => ({
+      id: p.id,
+      name: p.name,
+      userId: p.userId,
+      paymentId: p.paymentId,
+      paymentStatus: p.paymentStatus,
+      message: p.message,
+      amount: Number(p.amount || 0),
+      createdAt: p.createdAt,
+      updatedAt: p.updatedAt,
+    }));
+
     return NextResponse.json({
-      status: response.status,
-      message: response.message,
-      payments: response.payments,
+      status: 200,
+      message: "Payments fetched successfully",
+      payments: mappedPayments,
     });
   } catch (error) {
-    if (error instanceof Error) {
-      return NextResponse.json({
-        message: error.message,
-        status: 500,
-      });
-    } else {
-      return NextResponse.json({
-        message: "An unknown error occurred",
-        status: 500,
-      });
-    }
+    console.error("Error fetching payments:", error);
+    return NextResponse.json({
+      status: 500,
+      message:
+        error instanceof Error ? error.message : "Payments fetching failed",
+    });
   }
 }

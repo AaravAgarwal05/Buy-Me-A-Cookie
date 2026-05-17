@@ -1,18 +1,20 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Script from "next/script";
 import Navbar from "@/components/navbar/navbar";
-import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Loader from "../loader/loader";
 import axios from "axios";
 import showToast from "../showToast/showToast";
+import { motion, AnimatePresence } from "framer-motion";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const PaymentPage = ({ username }) => {
-  const { data: session } = useSession();
+  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
+  const [authUser, setAuthUser] = useState(null);
   const [paymentForm, setPaymentForm] = useState({});
   const [currentUser, setCurrentUser] = useState({});
   const [payments, setPayments] = useState([]);
@@ -20,6 +22,7 @@ const PaymentPage = ({ username }) => {
   const [profileImage, setProfileImage] = useState({});
   const [isCoverImageChanged, setIsCoverImageChanged] = useState(false);
   const [isProfileImageChanged, setIsProfileImageChanged] = useState(false);
+  const [activeTab, setActiveTab] = useState("support");
 
   const handleChange = (e) => {
     setPaymentForm({ ...paymentForm, [e.target.name]: e.target.value });
@@ -31,6 +34,11 @@ const PaymentPage = ({ username }) => {
 
   const fetchUserData = async () => {
     try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      setAuthUser(user);
+
       const res = await axios.post("/api/users/fetchUser", {
         username: username,
       });
@@ -55,19 +63,12 @@ const PaymentPage = ({ username }) => {
     const urlParams = new URLSearchParams(window.location.search);
     const response = urlParams.get("paymentStatus");
     if (response === "success") {
-      showToast("Payment Successful 🥳", "success");
+      showToast("Payment Successful!", "success");
       setTimeout(() => {
         router.push(`/${username}`);
       }, 5000);
     }
-  }, [router, username]);
-
-  const getSignedUrl = async (fileName) => {
-    const res = await axios.post("/api/users/getSignedURL", {
-      fileName: fileName,
-    });
-    return res.data.url;
-  };
+  }, [router, username, supabase]);
 
   const handleCoverPicChange = async (e) => {
     const file = e.target.files[0];
@@ -93,29 +94,41 @@ const PaymentPage = ({ username }) => {
         .split(".")[0]
         .replace(/\s+/g, "_");
       const timestamp = Date.now();
-      const objectKey = `${sanitizedFileName}_${timestamp}`;
-      const url = await getSignedUrl(objectKey);
-      const res = await axios.put(url, coverImage.file, {
-        headers: {
-          "Content-Type": coverImage.file.type,
+      const objectKey = `${currentUser.username}/cover/${sanitizedFileName}_${timestamp}`;
+      const bucket = process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET;
+
+      const { error: uploadError } = await supabase.storage
+        .from(bucket)
+        .upload(objectKey, coverImage.file, {
+          contentType: coverImage.file.type,
+          upsert: true,
+        });
+
+      if (uploadError) {
+        throw uploadError;
+      }
+
+      const { data } = supabase.storage.from(bucket).getPublicUrl(objectKey);
+      const publicUrl = data.publicUrl;
+
+      const res = await axios.post("/api/users/updateUserData", {
+        username: currentUser.username,
+        data: {
+          coverPic: publicUrl,
         },
       });
-      if (res.status === 200) {
+
+      if (res.data.status === 200) {
         setCurrentUser({
           ...currentUser,
-          coverPic: `${process.env.NEXT_PUBLIC_AWS_IMAGE_URL}/${objectKey}`,
+          coverPic: publicUrl,
         });
-        await axios.post("/api/users/updateUserData", {
-          username: currentUser.username,
-          data: {
-            coverPic: `${process.env.NEXT_PUBLIC_AWS_IMAGE_URL}/${objectKey}`,
-          },
-        });
-        showToast("Cover Image Uploaded Successfully 🥳", "success");
+        showToast("Cover Image Uploaded!", "success");
+        setIsCoverImageChanged(false);
       }
     } catch (error) {
       console.error("Error uploading cover image:", error);
-      showToast("Cover Image Upload Failed 😥", "error");
+      showToast("Upload Failed", "error");
     }
   };
 
@@ -125,29 +138,41 @@ const PaymentPage = ({ username }) => {
         .split(".")[0]
         .replace(/\s+/g, "_");
       const timestamp = Date.now();
-      const objectKey = `${sanitizedFileName}_${timestamp}`;
-      const url = await getSignedUrl(objectKey);
-      const res = await axios.put(url, profileImage.file, {
-        headers: {
-          "Content-Type": profileImage.file.type,
+      const objectKey = `${currentUser.username}/profile/${sanitizedFileName}_${timestamp}`;
+      const bucket = process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET;
+
+      const { error: uploadError } = await supabase.storage
+        .from(bucket)
+        .upload(objectKey, profileImage.file, {
+          contentType: profileImage.file.type,
+          upsert: true,
+        });
+
+      if (uploadError) {
+        throw uploadError;
+      }
+
+      const { data } = supabase.storage.from(bucket).getPublicUrl(objectKey);
+      const publicUrl = data.publicUrl;
+
+      const res = await axios.post("/api/users/updateUserData", {
+        username: currentUser.username,
+        data: {
+          profilePic: publicUrl,
         },
       });
-      if (res.status === 200) {
+
+      if (res.data.status === 200) {
         setCurrentUser({
           ...currentUser,
-          profilePic: `${process.env.NEXT_PUBLIC_AWS_IMAGE_URL}/${objectKey}`,
+          profilePic: publicUrl,
         });
-        await axios.post("/api/users/updateUserData", {
-          username: currentUser.username,
-          data: {
-            profilePic: `${process.env.NEXT_PUBLIC_AWS_IMAGE_URL}/${objectKey}`,
-          },
-        });
-        showToast("Profile Image Uploaded Successfully 🥳", "success");
+        showToast("Profile Image Uploaded!", "success");
+        setIsProfileImageChanged(false);
       }
     } catch (error) {
       console.error("Error uploading profile image:", error);
-      showToast("Profile Image Upload Failed 😥", "error");
+      showToast("Upload Failed", "error");
     }
   };
 
@@ -158,15 +183,13 @@ const PaymentPage = ({ username }) => {
       paymentForm: paymentForm,
     });
 
-    console.log(res.data);
-
     const orderId = res.data.order.id;
 
     const options = {
       key: currentUser.razorpay_id,
       amount: amount * 100,
       currency: "INR",
-      name: "Buy me a Cookie",
+      name: "CreatorX",
       description: "Donation",
       order_id: orderId,
       callback_url: "/api/razorpay",
@@ -175,16 +198,16 @@ const PaymentPage = ({ username }) => {
         email: "aarav.knp.08@gmail.com",
         contact: "9219001562",
       },
-      notes: {
-        address: "Razorpay Corporate Office",
-      },
       theme: {
-        color: "#3399cc",
+        color: "#7c3aed",
       },
     };
     const rzp = new Razorpay(options);
     rzp.open();
   };
+
+  const quickAmounts = [100, 250, 500, 1000];
+  const canEdit = authUser?.id && authUser.id === currentUser.id;
 
   if (isLoading) {
     return <Loader />;
@@ -193,206 +216,312 @@ const PaymentPage = ({ username }) => {
       <>
         <Script src="https://checkout.razorpay.com/v1/checkout.js"></Script>
         <Navbar />
-        <div className="relative w-full">
-          <Image
-            className="object-cover w-full h-48 md:h-72 lg:h-96"
-            src={currentUser.coverPic || coverImage.url || "/Cover Image.jpeg"}
-            alt="Cover Image"
-            width={1920}
-            height={1080}
-          />
-          {session && !isCoverImageChanged && (
-            <div className="absolute inset-0 flex items-center justify-center w-full gap-2 text-3xl font-bold text-white transition-opacity duration-300 bg-black opacity-0 cursor-pointer bg-opacity-60 hover:opacity-100">
-              <Image width={40} height={40} src="/Edit.gif" alt="" />
-              Upload
-              <input
-                type="file"
-                className="absolute inset-0 opacity-0 cursor-pointer"
-                onChange={(e) => {
-                  handleCoverPicChange(e);
-                }}
-              />
-            </div>
-          )}
-          {session && isCoverImageChanged && (
-            <div className="absolute inset-0 flex items-center justify-center w-full gap-5 text-3xl font-bold text-white bg-black bg-opacity-60">
-              <button
-                className="p-2 px-4 text-white rounded-lg bg-slate-800"
-                onClick={() => {
-                  setIsCoverImageChanged(false);
-                  setCoverImage("");
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                className="p-2 px-4 text-white rounded-lg bg-slate-800"
-                onClick={() => {
-                  setIsCoverImageChanged(false);
-                  handleCoverPicUpload();
-                }}
-              >
-                Save
-              </button>
-            </div>
-          )}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="min-h-screen bg-dark bg-mesh pt-16"
+        >
+          <motion.div
+            initial={{ opacity: 0, y: -30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="relative w-full h-48 md:h-72 lg:h-96"
+          >
+            <Image
+              className="object-cover w-full h-full"
+              src={currentUser.coverPic || coverImage.url || "/Cover Image.jpeg"}
+              alt="Cover Image"
+              width={1920}
+              height={1080}
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-dark via-transparent to-transparent" />
 
-          <div className="absolute -bottom-20 right-[32%] md:right-[40%] lg:right-[42%] xl:right-[46%] border-white border-2 rounded-full">
-            <div className="relative group">
-              <Image
-                className="rounded-full aspect-square"
-                height={150}
-                width={150}
-                src={
-                  currentUser.profilePic || profileImage.url || "/Avatar2.gif"
-                }
-                alt="Profile"
-              />
-              {session && !isProfileImageChanged && (
-                <div className="absolute inset-0 flex items-center justify-center gap-1 text-sm font-bold text-white transition-opacity duration-300 bg-black rounded-full opacity-0 cursor-pointer bg-opacity-60 group-hover:opacity-100">
-                  <Image width={20} height={20} src="/Edit.gif" alt="" />
-                  Upload
-                  <input
-                    type="file"
-                    className="absolute inset-0 opacity-0 cursor-pointer"
-                    onChange={(e) => {
-                      handleProfilePicChange(e);
-                    }}
-                  />
-                </div>
-              )}
+            {canEdit && !isCoverImageChanged && (
+              <motion.label
+                initial={{ opacity: 0 }}
+                whileHover={{ opacity: 1 }}
+                className="absolute inset-0 flex items-center justify-center gap-2 text-xl font-bold text-white bg-black/50 opacity-0 hover:opacity-100 cursor-pointer transition-opacity"
+              >
+                <Image width={24} height={24} src="/Edit.gif" alt="" />
+                Upload Cover
+                <input
+                  type="file"
+                  className="absolute inset-0 opacity-0 cursor-pointer"
+                  onChange={handleCoverPicChange}
+                />
+              </motion.label>
+            )}
 
-              {session && isProfileImageChanged && (
-                <div className="absolute inset-0 flex items-center justify-center gap-5 text-sm font-bold text-white bg-black rounded-full bg-opacity-60">
-                  <button
-                    className="p-2 px-4 text-white rounded-lg bg-slate-800"
+            {canEdit && isCoverImageChanged && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="absolute inset-0 flex items-center justify-center gap-4 bg-black/50"
+              >
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="px-4 py-2 bg-white/20 rounded-lg backdrop-blur"
+                  onClick={() => {
+                    setIsCoverImageChanged(false);
+                    setCoverImage("");
+                  }}
+                >
+                  Cancel
+                </motion.button>
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="px-4 py-2 bg-purple-600 rounded-lg"
+                  onClick={handleCoverPicUpload}
+                >
+                  Save
+                </motion.button>
+              </motion.div>
+            )}
+          </motion.div>
+
+          <div className="max-w-4xl mx-auto px-4 -mt-20 relative z-20">
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="relative inline-block"
+            >
+              <motion.div
+                whileHover={{ scale: 1.05 }}
+                className="relative"
+              >
+                <Image
+                  className="rounded-full border-4 border-dark aspect-square"
+                  height={150}
+                  width={150}
+                  src={
+                    currentUser.profilePic || profileImage.url || "/Avatar2.gif"
+                  }
+                  alt="Profile"
+                />
+                {canEdit && !isProfileImageChanged && (
+                  <motion.label
+                    initial={{ opacity: 0 }}
+                    whileHover={{ opacity: 1 }}
+                    className="absolute inset-0 flex items-center justify-center gap-1 text-xs font-bold text-white bg-black/50 rounded-full opacity-0 hover:opacity-100 cursor-pointer transition-opacity"
+                  >
+                    <Image width={16} height={16} src="/Edit.gif" alt="" />
+                    Upload
+                    <input
+                      type="file"
+                      className="absolute inset-0 opacity-0 cursor-pointer"
+                      onChange={handleProfilePicChange}
+                    />
+                  </motion.label>
+                )}
+              </motion.div>
+
+              {canEdit && isProfileImageChanged && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="absolute inset-0 flex items-center justify-center gap-2 bg-black/50 rounded-full"
+                >
+                  <motion.button
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.9 }}
+                    className="p-2 bg-white/20 rounded-full"
                     onClick={() => {
                       setIsProfileImageChanged(false);
                       setProfileImage("");
                     }}
                   >
-                    Cancel
-                  </button>
-                  <button
-                    className="p-2 px-4 text-white rounded-lg bg-slate-800"
-                    onClick={() => {
-                      setIsProfileImageChanged(false);
-                      handleProfilePicUpload();
-                    }}
+                    <span className="text-white text-xs">✕</span>
+                  </motion.button>
+                  <motion.button
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.9 }}
+                    className="p-2 bg-purple-600 rounded-full"
+                    onClick={handleProfilePicUpload}
                   >
-                    Save
-                  </button>
-                </div>
+                    <span className="text-white text-xs">✓</span>
+                  </motion.button>
+                </motion.div>
               )}
-            </div>
-          </div>
-        </div>
-        <div className="flex flex-col items-center justify-center gap-2 my-24">
-          <div className="text-2xl font-bold md:text-3xl">@{username}</div>
-          <div className="text-lg font-bold text-slate-500 md:text-xl">
-            {currentUser.about}
-          </div>
-          <div className="text-lg font-semibold text-slate-500 md:text-xl">
-            {payments.length} Payments . ₹
-            {payments.reduce((a, b) => a + b.amount, 0)} raised since release
-          </div>
-          <div className="flex flex-col w-4/5 gap-4 mt-10 md:flex-row">
-            <div className="w-full p-10 text-white rounded-lg md:w-1/2 bg-slate-900">
-              <h2 className="text-2xl font-bold md:my-5">Supporters</h2>
-              <ul className="text-lg lg:mx-5 ">
-                {payments.length === 0 && (
-                  <li className="my-2 text-sm font-bold lg:text-lg">
-                    No supporters yet 😥
-                  </li>
-                )}
-                {payments.slice(0, 4).map((p, i) => (
-                  <li
-                    key={i}
-                    className="flex items-center justify-start gap-2 my-2 text-sm lg:text-lg"
-                  >
-                    <Image width={40} height={40} src="/Avatar.gif" alt="" />
-                    <span>
-                      {p.name} donated{" "}
-                      <span className="font-bold">₹{p.amount}</span> with a
-                      message &quot;<span className="font-bold">{p.message}</span>  
-                      &quot;
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="w-full p-10 text-white rounded-lg md:w-1/2 bg-slate-900">
-              <h2 className="text-2xl font-bold md:my-5">Payment</h2>
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-4 xl:flex-row">
-                  <div className="w-full xl:w-1/2">
-                    <input
-                      onChange={handleChange}
-                      value={paymentForm.name || ""}
-                      type="text"
-                      name="name"
-                      placeholder="Name"
-                      className="w-full p-2 text-white rounded-lg bg-slate-800"
-                    />
-                  </div>
-                  <div className="w-full xl:w-1/2">
-                    <input
-                      onChange={handleChange}
-                      value={paymentForm.amount || ""}
-                      type="number"
-                      name="amount"
-                      placeholder="Amount"
-                      className="w-full p-2 text-white rounded-lg bg-slate-800"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <input
-                    onChange={handleChange}
-                    value={paymentForm.message || ""}
-                    type="text"
-                    name="message"
-                    placeholder="Message"
-                    className="w-full p-2 text-white rounded-lg bg-slate-800"
-                  />
-                </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="text-center mt-6 mb-12"
+            >
+              <h1 className="text-3xl md:text-4xl font-bold mb-2">@{username}</h1>
+              <p className="text-gray-400 text-lg mb-2">{currentUser.about}</p>
+              <div className="flex items-center justify-center gap-2 text-gray-500">
+                <span className="text-purple-400 font-semibold">
+                  {payments.length} supporters
+                </span>
+                <span>•</span>
+                <span>
+                  ₹{payments.reduce((a, b) => a + b.amount, 0)} raised
+                </span>
               </div>
-              <div className="flex flex-col justify-between mt-4 xl:flex-row">
-                <div className="items-center justify-center hidden gap-4 xl:flex ">
-                  <button
-                    className="p-2 px-4 text-white rounded-lg bg-slate-800"
-                    onClick={() => handleClick(1000)}
-                  >
-                    Pay ₹1000
-                  </button>
-                  <button
-                    className="p-2 px-4 text-white rounded-lg bg-slate-800"
-                    onClick={() => handleClick(1500)}
-                  >
-                    Pay ₹1500
-                  </button>
-                  <button
-                    className="p-2 px-4 text-white rounded-lg bg-slate-800"
-                    onClick={() => handleClick(2000)}
-                  >
-                    Pay ₹2000
-                  </button>
+            </motion.div>
+
+            <div className="grid md:grid-cols-2 gap-6 mb-16">
+              <motion.div
+                initial={{ opacity: 0, x: -30 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.4 }}
+                className="glass-card p-6"
+              >
+                <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+                  <span>💛</span> Recent Supporters
+                </h2>
+                <div className="space-y-4">
+                  {payments.length === 0 ? (
+                    <p className="text-gray-500 text-center py-8">
+                      No supporters yet. Be the first! 🎉
+                    </p>
+                  ) : (
+                    payments.slice(0, 5).map((p, i) => (
+                      <motion.div
+                        key={i}
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.5 + i * 0.1 }}
+                        whileHover={{ x: 5 }}
+                        className="flex items-center gap-3 p-3 rounded-lg bg-white/5"
+                      >
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-violet-500 flex items-center justify-center text-white font-bold">
+                          {p.name?.charAt(0) || "?"}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold truncate">{p.name}</p>
+                          <p className="text-sm text-gray-500 truncate">
+                            {p.message}
+                          </p>
+                        </div>
+                        <div className="text-purple-400 font-bold">
+                          ₹{p.amount}
+                        </div>
+                      </motion.div>
+                    ))
+                  )}
                 </div>
-                <button
-                  onClick={() => pay(paymentForm.amount)}
-                  className="w-full p-2 text-white bg-blue-500 rounded-lg xl:w-1/3 disabled:bg-gray-500 disabled:cursor-not-allowed"
-                  disabled={
-                    !paymentForm.amount ||
-                    !paymentForm.name ||
-                    !paymentForm.message
-                  }
-                >
-                  Donate
-                </button>
-              </div>
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, x: 30 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.4 }}
+                className="glass-card p-6"
+              >
+                <div className="flex gap-2 mb-6">
+                  {["support", "membership"].map((tab) => (
+                    <motion.button
+                      key={tab}
+                      onClick={() => setActiveTab(tab)}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className={`flex-1 py-2 px-4 rounded-lg font-medium transition-colors ${
+                        activeTab === tab
+                          ? "bg-purple-600 text-white"
+                          : "bg-white/10 text-gray-400 hover:bg-white/20"
+                      }`}
+                    >
+                      {tab === "support" ? "Support" : "Membership"}
+                    </motion.button>
+                  ))}
+                </div>
+
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeTab}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    className="space-y-4"
+                  >
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-2">
+                        Your Name
+                      </label>
+                      <motion.input
+                        whileFocus={{ scale: 1.02, borderColor: "#7c3aed" }}
+                        onChange={handleChange}
+                        value={paymentForm.name || ""}
+                        type="text"
+                        name="name"
+                        placeholder="Enter your name"
+                        className="w-full p-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500 transition-all"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-2">
+                        Amount (₹)
+                      </label>
+                      <motion.input
+                        whileFocus={{ scale: 1.02, borderColor: "#7c3aed" }}
+                        onChange={handleChange}
+                        value={paymentForm.amount || ""}
+                        type="number"
+                        name="amount"
+                        placeholder="Enter amount"
+                        className="w-full p-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500 transition-all"
+                      />
+                    </div>
+
+                    <div className="flex gap-2 flex-wrap">
+                      {quickAmounts.map((amount) => (
+                        <motion.button
+                          key={amount}
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => handleClick(amount)}
+                          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                            paymentForm.amount === amount
+                              ? "bg-purple-600 text-white"
+                              : "bg-white/10 text-gray-400 hover:bg-white/20"
+                          }`}
+                        >
+                          ₹{amount}
+                        </motion.button>
+                      ))}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm text-gray-400 mb-2">
+                        Message (optional)
+                      </label>
+                      <motion.textarea
+                        whileFocus={{ scale: 1.02, borderColor: "#7c3aed" }}
+                        onChange={handleChange}
+                        value={paymentForm.message || ""}
+                        type="text"
+                        name="message"
+                        placeholder="Leave a supportive message..."
+                        rows={3}
+                        className="w-full p-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500 transition-all resize-none"
+                      />
+                    </div>
+
+                    <motion.button
+                      whileHover={{ scale: 1.02, boxShadow: "0 0 30px rgba(167, 139, 250, 0.4)" }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => pay(paymentForm.amount)}
+                      disabled={
+                        !paymentForm.amount || !paymentForm.name
+                      }
+                      className="w-full py-4 bg-gradient-to-r from-purple-600 to-violet-600 rounded-xl font-semibold text-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Support with ₹{paymentForm.amount || 0}
+                    </motion.button>
+                  </motion.div>
+                </AnimatePresence>
+              </motion.div>
             </div>
           </div>
-        </div>
+        </motion.div>
       </>
     );
   }

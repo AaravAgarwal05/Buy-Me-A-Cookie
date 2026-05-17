@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(npm audit *)",
+      "Bash(npm run *)",
+      "Bash(Start-Sleep -Seconds 5)",
+      "Bash(Get-Content \"C:\\\\Users\\\\aarav\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Coding-Playground-Codes-Web-Dev-Projects-Buy-Me-A-Cookie\\\\d8c0b35f-0a3a-42f0-b5b7-79af97756a54\\\\tasks\\\\bmkf22q9v.output\")"
+    ]
+  }
+}

@@ -1,32 +1,35 @@
 import { NextResponse } from "next/server";
-import { getToken } from "next-auth/jwt";
 
-export async function middleware(req) {
-  const { pathname } = req.nextUrl;
+export async function middleware(request) {
+  const requestUrl = request.nextUrl.clone();
+  const origin = requestUrl.origin;
+  const { pathname } = request.nextUrl;
 
-  const session = await getToken({ req, secret: process.env.NEXT_AUTH_SECRET });
+  const allCookies = request.cookies.getAll();
+  const accessToken = allCookies.find(c => c.name.includes("access-token"));
+  const refreshToken = allCookies.find(c => c.name.includes("refresh-token"));
+  const publicPaths = ["/", "/login", "/signup", "/auth/callback"];
+  const isPublicPath = publicPaths.includes(pathname) || pathname.startsWith("/auth/");
 
-  const isPublic = ["/", "/login", "/signup"].includes(pathname);
-
-  if (isPublic && session) {
-    return NextResponse.redirect(
-      new URL(`/${session.username}/dashboard`, req.url)
-    );
+  if (!accessToken && !isPublicPath) {
+    console.log("No token, redirecting to login");
+    return NextResponse.redirect(new URL("/login", origin));
   }
 
-  if (!isPublic && !session) {
-    return NextResponse.redirect(new URL("/login", req.url));
+  if (accessToken && (pathname === "/login" || pathname === "/signup")) {
+    console.log("Has token, redirecting to home");
+    return NextResponse.redirect(new URL("/", origin));
   }
 
+  if (accessToken && pathname === "/") {
+    console.log("Has token on home, letting page handle redirect");
+  }
   return NextResponse.next();
 }
 
 export const config = {
   matcher: [
     "/",
-    "/signup",
-    "/login",
-    "/:username/dashboard",
-    "/:username/earnings",
+    "/((?!api|_next/static|_next/image|favicon.ico).*)",
   ],
 };

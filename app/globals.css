@@ -1,1 +1,134 @@
 @import "tailwindcss";
+
+@theme {
+  --color-background: #131314;
+  --color-surface: #131314;
+  --color-surface-dim: #131314;
+  --color-surface-container-lowest: #0e0e0f;
+  --color-surface-container-low: #1c1b1c;
+  --color-surface-container: #201f20;
+  --color-surface-container-high: #2a2a2b;
+  --color-surface-container-highest: #353436;
+  --color-surface-bright: #3a393a;
+  --color-surface-variant: #353436;
+
+  --color-on-background: #e5e2e3;
+  --color-on-surface: #e5e2e3;
+  --color-on-surface-variant: #d4c0d7;
+
+  --color-primary: #ecb2ff;
+  --color-primary-container: #bd00ff;
+  --color-primary-fixed: #f8d8ff;
+  --color-primary-fixed-dim: #ecb2ff;
+  --color-on-primary: #520071;
+  --color-on-primary-container: #ffffff;
+  --color-on-primary-fixed: #320047;
+  --color-on-primary-fixed-variant: #74009f;
+
+  --color-secondary: #b9f1ff;
+  --color-secondary-container: #00e0ff;
+  --color-secondary-fixed: #a5eeff;
+  --color-secondary-fixed-dim: #00daf8;
+  --color-on-secondary: #00363f;
+  --color-on-secondary-container: #005f6d;
+  --color-on-secondary-fixed: #001f25;
+  --color-on-secondary-fixed-variant: #004e5a;
+
+  --color-tertiary: #ffaedd;
+  --color-tertiary-container: #c5409d;
+  --color-tertiary-fixed: #ffd8eb;
+  --color-tertiary-fixed-dim: #ffaedd;
+  --color-on-tertiary: #60004a;
+  --color-on-tertiary-container: #fffeff;
+  --color-on-tertiary-fixed: #3b002c;
+  --color-on-tertiary-fixed-variant: #880069;
+
+  --color-outline: #9d8ba0;
+  --color-outline-variant: #514255;
+  --color-error: #ffb4ab;
+  --color-error-container: #93000a;
+  --color-on-error: #690005;
+  --color-on-error-container: #ffdad6;
+  --color-inverse-on-surface: #313031;
+  --color-inverse-surface: #e5e2e3;
+  --color-inverse-primary: #9900cf;
+
+  --font-display: "Epilogue", sans-serif;
+  --font-headline: "Epilogue", sans-serif;
+  --font-body: "Hanken Grotesk", sans-serif;
+  --font-label: "JetBrains Mono", monospace;
+}
+
+@layer base {
+  html {
+    background: var(--color-background);
+  }
+
+  body {
+    min-height: 100vh;
+    background: var(--color-background);
+    color: var(--color-on-background);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+}
+
+@layer components {
+  .glass-panel {
+    background: rgba(42, 42, 43, 0.4);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  .neon-glow {
+    box-shadow: 0 0 20px rgba(189, 0, 255, 0.5);
+  }
+
+  .input-glass {
+    background: #0a0a0b;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    outline: none;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .input-glass:focus {
+    border-color: #00daf8;
+    box-shadow: 0 0 15px rgba(0, 218, 248, 0.3);
+  }
+
+  .material-symbols-outlined.filled {
+    font-variation-settings: "FILL" 1;
+  }
+
+  .glow-bg {
+    background: radial-gradient(circle at center, rgba(189, 0, 255, 0.15) 0%, rgba(19, 19, 20, 0) 70%);
+  }
+
+  .btn-gradient {
+    background: linear-gradient(135deg, #bd00ff 0%, #c5409d 100%);
+  }
+
+  .role-card {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.2s ease;
+  }
+
+  .role-card.selected {
+    border-color: #ecb2ff;
+    background: rgba(236, 178, 255, 0.1);
+  }
+
+  input[type="radio"]:checked + .role-card {
+    border-color: #ecb2ff;
+    background: rgba(236, 178, 255, 0.1);
+  }
+}

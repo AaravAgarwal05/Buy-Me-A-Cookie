@@ -1,82 +1,150 @@
-import React, { useState } from "react";
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSession, signOut } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const DropDownMenu = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const { data: session } = useSession();
-  if (session) {
-    return (
-      <div className="relative inline-block text-left">
-        <button
-          id="dropdownHoverButton"
-          onMouseEnter={() => setIsOpen(true)}
-          onMouseLeave={() => setIsOpen(false)}
-          className="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-2.5 md:px-5 py-2.5 text-center inline-flex items-center dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800"
-          type="button"
-        >
-          <div className="md:hidden">Welcome</div>
-          <div className="hidden md:block">Welcome Back {session.user.name}</div>
-          <svg
-            className="w-2.5 h-2.5 ms-3"
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 10 6"
-          >
-            <path
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="m1 1 4 4 4-4"
-            />
-          </svg>
-        </button>
+  const [profile, setProfile] = useState(null);
+  const router = useRouter();
+  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
 
+  useEffect(() => {
+    const loadProfile = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        setProfile(null);
+        return;
+      }
+
+      const { data } = await supabase
+        .from("profiles")
+        .select("name, username")
+        .eq("id", user.id)
+        .single();
+
+      setProfile(data || null);
+    };
+
+    loadProfile();
+  }, [supabase]);
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    router.push("/login");
+    router.refresh();
+  };
+
+  if (!profile) {
+    return null;
+  }
+
+  return (
+    <div className="relative inline-block text-left">
+      <motion.button
+        id="dropdownHoverButton"
+        onMouseEnter={() => setIsOpen(true)}
+        onMouseLeave={() => setIsOpen(false)}
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.95 }}
+        className="text-white bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-500 hover:to-violet-500 font-medium rounded-full text-sm px-4 md:px-5 py-2.5 text-center inline-flex items-center"
+        type="button"
+      >
+        <span className="mr-2">Welcome Back</span>
+        <motion.svg
+          animate={{ rotate: isOpen ? 180 : 0 }}
+          className="w-2.5 h-2.5 ms-2"
+          aria-hidden="true"
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 10 6"
+        >
+          <path
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            d="m1 1 4 4 4-4"
+          />
+        </motion.svg>
+      </motion.button>
+
+      <AnimatePresence>
         {isOpen && (
-          <div
-            id="dropdownHover"
-            className="absolute z-10 bg-white divide-y divide-gray-100 rounded-lg shadow md:w-44 dark:bg-gray-700"
+          <motion.div
+            initial={{ opacity: 0, y: -10, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.95 }}
+            transition={{ duration: 0.2 }}
+            className="absolute right-0 z-10 mt-2 w-48 glass-card rounded-xl shadow-lg overflow-hidden"
             onMouseEnter={() => setIsOpen(true)}
             onMouseLeave={() => setIsOpen(false)}
           >
-            <ul className="py-2 text-sm text-gray-700 dark:text-gray-200">
-              <li>
-                <Link href={`/${session.user.username}`}>
-                  <div className="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
-                    Homepage
-                  </div>
-                </Link>
-              </li>
-              <li>
-                <Link href={`/${session.user.username}/dashboard`}>
-                  <div className="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
-                    Dashboard
-                  </div>
-                </Link>
-              </li>
-              <li>
-                <Link href={`/${session.user.username}/earnings`}>
-                  <div className="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white">
-                    Earnings
-                  </div>
-                </Link>
-              </li>
-              <li>
+            <div className="p-2">
+              <p className="px-4 py-2 text-sm text-gray-400 border-b border-white/10">
+                {profile.name}
+              </p>
+              <ul className="py-1">
+                <li>
+                  <Link href={`/${profile.username}`}>
+                    <motion.div
+                      whileHover={{
+                        x: 5,
+                        backgroundColor: "rgba(167, 139, 250, 0.2)",
+                      }}
+                      className="block px-4 py-2 text-sm text-gray-300 rounded-lg cursor-pointer"
+                    >
+                      My Page
+                    </motion.div>
+                  </Link>
+                </li>
+                <li>
+                  <Link href={`/${profile.username}/dashboard`}>
+                    <motion.div
+                      whileHover={{
+                        x: 5,
+                        backgroundColor: "rgba(167, 139, 250, 0.2)",
+                      }}
+                      className="block px-4 py-2 text-sm text-gray-300 rounded-lg cursor-pointer"
+                    >
+                      Dashboard
+                    </motion.div>
+                  </Link>
+                </li>
+                <li>
+                  <Link href={`/${profile.username}/earnings`}>
+                    <motion.div
+                      whileHover={{
+                        x: 5,
+                        backgroundColor: "rgba(167, 139, 250, 0.2)",
+                      }}
+                      className="block px-4 py-2 text-sm text-gray-300 rounded-lg cursor-pointer"
+                    >
+                      Earnings
+                    </motion.div>
+                  </Link>
+                </li>
+              </ul>
+              <div className="border-t border-white/10 mt-1 pt-1">
                 <button
-                  onClick={() => signOut()}
-                  className="block w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white"
+                  onClick={handleSignOut}
+                  className="block w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 rounded-lg"
                 >
                   Sign out
                 </button>
-              </li>
-            </ul>
-          </div>
+              </div>
+            </div>
+          </motion.div>
         )}
-      </div>
-    );
-  }
+      </AnimatePresence>
+    </div>
+  );
 };
 
 export default DropDownMenu;

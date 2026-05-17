@@ -1,38 +1,56 @@
 "use client";
 import React from "react";
+import { motion } from "framer-motion";
 
 const Loader = () => {
   return (
-    <>
-      <div className="h-[calc((100vh)-64px)] w-full flex items-center justify-center">
-        <svg
-          className="h-uib-size w-uib-size overflow-visible transform origin-center"
-          x="0px"
-          y="0px"
-          viewBox="0 0 40 40"
-          preserveAspectRatio="xMidYMid meet"
+    <div className="min-h-screen bg-dark flex items-center justify-center">
+      <div className="flex flex-col items-center gap-4">
+        <motion.div
+          animate={{
+            rotate: [0, 360],
+          }}
+          transition={{
+            duration: 2,
+            repeat: Infinity,
+            ease: "linear",
+          }}
+          className="relative w-16 h-16"
         >
-          <path
-            className="track stroke-current opacity-uib-bg-opacity"
-            fill="none"
-            strokeWidth="4"
-            pathLength="100"
-            d="M29.760000000000005 18.72 c0 7.28 -3.9200000000000004 13.600000000000001 -9.840000000000002 16.96 c -2.8800000000000003 1.6800000000000002 -6.24 2.64 -9.840000000000002 2.64 c -3.6 0 -6.88 -0.96 -9.76 -2.64 c0 -7.28 3.9200000000000004 -13.52 9.840000000000002 -16.96 c2.8800000000000003 -1.6800000000000002 6.24 -2.64 9.76 -2.64 S26.880000000000003 17.040000000000003 29.760000000000005 18.72 c5.84 3.3600000000000003 9.76 9.68 9.840000000000002 16.96 c -2.8800000000000003 1.6800000000000002 -6.24 2.64 -9.76 2.64 c -3.6 0 -6.88 -0.96 -9.840000000000002 -2.64 c -5.84 -3.3600000000000003 -9.76 -9.68 -9.76 -16.96 c0 -7.28 3.9200000000000004 -13.600000000000001 9.76 -16.96 C25.84 5.120000000000001 29.760000000000005 11.440000000000001 29.760000000000005 18.72z"
-          ></path>
-          <path
-            className="car fill-none stroke-current animate-travel"
-            strokeDasharray="15, 85"
-            strokeDashoffset="0"
-            strokeLinecap="round"
-            will-change="stroke-dashoffset, stroke-dasharray"
-            fill="none"
-            strokeWidth="4"
-            pathLength="100"
-            d="M29.760000000000005 18.72 c0 7.28 -3.9200000000000004 13.600000000000001 -9.840000000000002 16.96 c -2.8800000000000003 1.6800000000000002 -6.24 2.64 -9.840000000000002 2.64 c -3.6 0 -6.88 -0.96 -9.76 -2.64 c0 -7.28 3.9200000000000004 -13.52 9.840000000000002 -16.96 c2.8800000000000003 -1.6800000000000002 6.24 -2.64 9.76 -2.64 S26.880000000000003 17.040000000000003 29.760000000000005 18.72 c5.84 3.3600000000000003 9.76 9.68 9.840000000000002 16.96 c -2.8800000000000003 1.6800000000000002 -6.24 2.64 -9.76 2.64 c -3.6 0 -6.88 -0.96 -9.840000000000002 -2.64 c -5.84 -3.3600000000000003 -9.76 -9.68 -9.76 -16.96 c0 -7.28 3.9200000000000004 -13.600000000000001 9.76 -16.96 C25.84 5.120000000000001 29.760000000000005 11.440000000000001 29.760000000000005 18.72z"
-          ></path>
-        </svg>
+          <motion.div
+            className="absolute inset-0 rounded-full border-4 border-transparent border-t-purple-500"
+            animate={{
+              borderColor: ["transparent #a855f7 transparent transparent"],
+            }}
+            transition={{ duration: 1, repeat: Infinity }}
+          />
+          <motion.div
+            className="absolute inset-2 rounded-full border-4 border-transparent border-t-violet-400"
+            style={{ animationDirection: "reverse" }}
+            animate={{
+              borderColor: ["transparent #8b5cf6 transparent transparent"],
+            }}
+            transition={{ duration: 1.5, repeat: Infinity }}
+          />
+          <motion.div
+            className="absolute inset-4 rounded-full border-4 border-transparent border-t-purple-300"
+            animate={{
+              borderColor: ["transparent #c084fc transparent transparent"],
+            }}
+            transition={{ duration: 0.8, repeat: Infinity }}
+          />
+        </motion.div>
+
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0.5, 1, 0.5] }}
+          transition={{ duration: 1.5, repeat: Infinity }}
+          className="text-gray-400 text-sm"
+        >
+          Loading...
+        </motion.p>
       </div>
-    </>
+    </div>
   );
 };
 
