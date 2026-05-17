@@ -4,10 +4,9 @@ import { useRouter } from "next/navigation";
 import Navbar from "../components/navbar";
 import axios from "axios";
 import { motion } from "framer-motion";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { supabase } from "@/lib/supabase/client";
 
 const Earnings = () => {
-  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [profile, setProfile] = useState(null);
   const router = useRouter();
   const [payments, setPayments] = useState([]);

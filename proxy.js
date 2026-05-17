@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-export async function middleware(request) {
+export async function proxy(request) {
   const requestUrl = request.nextUrl.clone();
   const origin = requestUrl.origin;
   const { pathname } = request.nextUrl;

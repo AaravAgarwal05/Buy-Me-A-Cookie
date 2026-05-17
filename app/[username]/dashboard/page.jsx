@@ -6,10 +6,9 @@ import axios from "axios";
 import showToast from "@/components/showToast/showToast";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { supabase } from "@/lib/supabase/client";
 
 const Dashboard = () => {
-  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [profile, setProfile] = useState(null);
   const [form, setForm] = useState({});
   const [isLoading, setIsLoading] = useState(true);
@@ -168,9 +167,7 @@ const Dashboard = () => {
                     ) : (
                       <motion.input
                         whileFocus={{ scale: 1.01, borderColor: "#7c3aed" }}
-                        value={
-                          form[field.name] || ""
-                        }
+                        value={form[field.name] || ""}
                         onChange={handleChange}
                         type={field.type}
                         name={field.name}
@@ -190,7 +187,10 @@ const Dashboard = () => {
                 className="mt-8"
               >
                 <motion.button
-                  whileHover={{ scale: 1.02, boxShadow: "0 0 20px rgba(167, 139, 250, 0.3)" }}
+                  whileHover={{
+                    scale: 1.02,
+                    boxShadow: "0 0 20px rgba(167, 139, 250, 0.3)",
+                  }}
                   whileTap={{ scale: 0.98 }}
                   onClick={handleDataUpdate}
                   className="w-full py-4 bg-gradient-to-r from-purple-600 to-violet-600 rounded-xl font-semibold"
@@ -228,7 +228,7 @@ const Dashboard = () => {
                     whileTap={{ scale: 0.95 }}
                     onClick={() => {
                       navigator.clipboard.writeText(
-                        `${window.location.origin}/${profile?.username}`
+                        `${window.location.origin}/${profile?.username}`,
                       );
                       showToast("Link copied!", "success");
                     }}

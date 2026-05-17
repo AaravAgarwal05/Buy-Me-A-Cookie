@@ -8,10 +8,9 @@ import Loader from "../loader/loader";
 import axios from "axios";
 import showToast from "../showToast/showToast";
 import { motion, AnimatePresence } from "framer-motion";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { supabase } from "@/lib/supabase/client";
 
 const PaymentPage = ({ username }) => {
-  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
   const [authUser, setAuthUser] = useState(null);

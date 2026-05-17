@@ -5,12 +5,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { supabase } from "@/lib/supabase/client";
 import showToast from "@/components/showToast/showToast";
 
 export default function Signup() {
   const router = useRouter();
-  const supabase = createSupabaseBrowserClient();
   const [loading, setLoading] = useState(false);
   const [role, setRole] = useState("creator");
   const [formData, setFormData] = useState({
